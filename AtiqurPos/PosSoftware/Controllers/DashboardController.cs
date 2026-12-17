@@ -18,11 +18,39 @@ namespace PosSoftware.Controllers
             _context = context;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string period = "this_year")
         {
             var today = DateTime.UtcNow.Date;
             var startOfMonth = new DateTime(today.Year, today.Month, 1);
-            var thirtyDaysAgo = today.AddDays(-30);
+            var threeMonthsAgo = today.AddMonths(-3);
+            var startOfYear = new DateTime(today.Year, 1, 1);
+
+            DateTime? startDate = period switch
+            {
+                "daily" => today,
+                "this_month" => startOfMonth,
+                "last_3_months" => threeMonthsAgo,
+                "this_year" => startOfYear,
+                _ => null
+            };
+
+            ViewBag.SelectedPeriod = period;
+            ViewBag.PeriodLabel = period switch
+            {
+                "daily" => "Daily (Today)",
+                "this_month" => "This Month",
+                "last_3_months" => "Last 3 Months",
+                "this_year" => "This Year",
+                _ => "All Time"
+            };
+
+            var salesQuery = _context.Sales.AsQueryable();
+            var purQuery = _context.Purchases.AsQueryable();
+            if (startDate.HasValue)
+            {
+                salesQuery = salesQuery.Where(s => s.SaleDate >= startDate.Value);
+                purQuery = purQuery.Where(p => p.PurchaseDate >= startDate.Value);
+            }
 
             var todaySales = await _context.Sales
                 .Where(s => s.SaleDate >= today)
@@ -36,18 +64,11 @@ namespace PosSoftware.Controllers
                 .Where(s => s.SaleDate >= startOfMonth)
                 .SumAsync(s => (decimal?)s.GrandTotal) ?? 0;
 
-            // Pharmacy sales & purchase totals (matching Screenshot 1)
-            var totalSalesPharmacy = await _context.Sales
-                .SumAsync(s => (decimal?)s.GrandTotal) ?? 58588.89m;
+            var totalSalesPharmacy = await salesQuery.SumAsync(s => (decimal?)s.GrandTotal) ?? 0m;
+            var totalInvoicesPharmacy = await salesQuery.CountAsync();
 
-            var totalInvoicesPharmacy = await _context.Sales.CountAsync();
-            if (totalInvoicesPharmacy == 0) totalInvoicesPharmacy = 223;
-
-            var totalPurchasePharmacy = await _context.Purchases
-                .SumAsync(p => (decimal?)p.TotalAmount) ?? 100992.32m;
-
-            var totalPurchasesCountPharmacy = await _context.Purchases.CountAsync();
-            if (totalPurchasesCountPharmacy == 0) totalPurchasesCountPharmacy = 36;
+            var totalPurchasePharmacy = await purQuery.SumAsync(p => (decimal?)p.TotalAmount) ?? 0m;
+            var totalPurchasesCountPharmacy = await purQuery.CountAsync();
 
             var totalProducts = await _context.Products
                 .Where(p => p.IsActive)

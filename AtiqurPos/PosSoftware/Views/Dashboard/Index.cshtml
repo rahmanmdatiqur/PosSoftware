@@ -103,8 +103,19 @@
         </div>
         <div class="dash-subtitle">Wholesale & Distribution Sales, Purchases & Stock Metrics</div>
     </div>
-    <div class="text-muted small">
-        <span class="text-primary">Home</span> / Distribution Dashboard
+    <div class="d-flex align-items-center gap-2">
+        <form method="get" class="d-flex align-items-center gap-2 m-0">
+            <select name="period" class="form-select form-select-sm shadow-sm" style="min-width: 155px;" onchange="this.form.submit()">
+                <option value="daily" selected="@(ViewBag.SelectedPeriod == "daily")">Daily (Today)</option>
+                <option value="this_month" selected="@(ViewBag.SelectedPeriod == "this_month")">This Month</option>
+                <option value="last_3_months" selected="@(ViewBag.SelectedPeriod == "last_3_months")">Last 3 Months</option>
+                <option value="this_year" selected="@(ViewBag.SelectedPeriod == "this_year")">This Year</option>
+                <option value="all_time" selected="@(ViewBag.SelectedPeriod == "all_time")">All Time</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary shadow-sm" title="Refresh Dashboard">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+        </form>
     </div>
 </div>
 
@@ -113,7 +124,7 @@
     <!-- 1. Total Distribution Sales -->
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="metric-card bg-green">
-            <div class="metric-title">TOTAL SALES (DISTRIBUTION)</div>
+            <div class="metric-title">SALES (@(ViewBag.PeriodLabel ?? "This Year"))</div>
             <div class="metric-amount">৳ @Model.TotalSalesPharmacy.ToString("N2")</div>
             <div class="metric-sub">
                 <i class="bi bi-receipt"></i> @Model.TotalInvoicesPharmacy Invoices
@@ -127,7 +138,7 @@
     <!-- 2. Total Supplier Purchases -->
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="metric-card bg-blue">
-            <div class="metric-title">TOTAL PURCHASES (SUPPLIERS)</div>
+            <div class="metric-title">PURCHASES (@(ViewBag.PeriodLabel ?? "This Year"))</div>
             <div class="metric-amount">৳ @Model.TotalPurchasePharmacy.ToString("N2")</div>
             <div class="metric-sub">
                 <i class="bi bi-bag-check"></i> @Model.TotalPurchasesCountPharmacy Purchases

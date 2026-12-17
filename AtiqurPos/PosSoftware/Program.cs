@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using PosSoftware.Data;
 using PosSoftware.Services;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,7 +15,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// 2. Cookie Authentication
+// 2. Cookie (Web) + JWT Bearer (Mobile API) Authentication
+var jwtKey = builder.Configuration["Jwt:Key"] ?? "PosSoftware_ASM_Enterprise_Secret_Key_2026_Secure_32Chars!";
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "PosSoftwareApi";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "PosMobileApp";
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -22,7 +29,26 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
         options.SlidingExpiration = true;
         options.Cookie.Name = "PosAuthCookie";
+    })
+    .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
     });
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("MobileAppCors", policy =>
+        policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
+});
 
 // 3. Application Services
 builder.Services.AddScoped<IPermissionService, PermissionService>();
@@ -76,6 +102,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseCors("MobileAppCors");
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseSession();

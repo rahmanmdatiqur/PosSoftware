@@ -366,14 +366,11 @@
 
             <!-- Footer from Company Table -->
             <div class="report-footer">
-                <div>
-                    Printed Date : @DateTime.Now.ToString("MM/dd/yyyy, h:mm:ss tt")
+                <div style="font-size: 7.5pt; font-weight: 600;">
+                    Imported By: Sordar Enterprise
                 </div>
-
                 <div style="text-align: right;">
-                    Print By : @(Model.CreatedByUser?.Username ?? "Admin")<br />
-                    <b>@company.CompanyName</b><br />
-                    <span style="font-size: 7.5pt; font-weight: 600;">Imported By: Sordar Enterprise</span>
+                    <b>@company.CompanyName</b>
                 </div>
             </div>
             <div style="text-align: center; font-size: 7pt; color: #004085; margin-top: 6px;">
